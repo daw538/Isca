@@ -55,7 +55,7 @@ It is called from `atmosphere_init` (`atmosphere.F90:264`) with these arguments:
 The init steps run in this order:
 
 1. Read `idealized_moist_phys_nml` (`:371-384`; all builds define `-DINTERNAL_FILE_NML`, so `:372` is the path taken) and echo it to stdlog (`:386`). Set `d622=rdgas/rvgas` and `d378=1-d622` (`:389-390`).
-2. Clouds: FATAL if both `do_cloud_simple` and `do_cloud_spookie` are set (`:392`). Otherwise call `cloud_simple_init` (`:396`) or `cloud_spookie_init` (`:399`). This happens **before** the radiation consistency checks.
+2. Clouds: FATAL if both `do_cloud_simple` and `do_cloud_spookie` are set (`:392`). Otherwise call `cloud_simple_init` (`:396`, now also passing `rad_lonb_2d/rad_latb_2d` for the cloud-locking file interpolator) or `cloud_spookie_init` (`:399`). This happens **before** the radiation consistency checks.
 3. Radiation and cloud compatibility checks, all FATAL:
    - `two_stream_gray` with `do_rrtm_radiation` (`:403`);
    - grey with any cloud scheme (`:406`);
@@ -209,7 +209,8 @@ There is no moisture tendency. It registers its own diags under module `dry_conv
    - optional ω suppression in descent below `adj_pres_threshold` (`:200`);
    - optional freeze-dry scaling by q/q_polar (`:214`);
    - clip to [0,1].
-4. Optional `marine_strat_cloud_diag` (`:126` → `marine_strat_cloud.F90:136`):
+3a. **Cloud-locking** (optional, `cloud_simple.F90:166-170`): if `do_cloud_locking` (from `cloud_locking_nml`), `cf` is overwritten by the prescribed 3-D field read from `INPUT/<cloud_locking_file>.nc` via the `interpolator` (ozone-style: `interpolator_init` in `cloud_simple_init`, `interpolator(...)` per step, `CONSTANT` out-of-bounds), then clipped to [0,1]. This fully overrides the omega and freeze-dry polar adjustments, which happen inside `large_scale_cloud_diag` (step 3) before the override. `do_cloud_locking` and `do_add_stratocumulus` are mutually exclusive (FATAL at init), so the marine stratocumulus adjustment in step 4 cannot modify the prescribed `cf` either — only the file sets the amount. Steps 5-6 (qcl_rad, diagnostics) still run on the prescribed cloud.
+4. Optional `marine_strat_cloud_diag` (**locked out under cloud-locking**, see 3a): (`:126` → `marine_strat_cloud.F90:136`):
    - Over ocean, find the strongest dθ/dp inversion below 800 hPa (`:262-288`).
    - Where ω>0, set `cf=max(cf, strat)`. `strat` comes from LTS/Slingo/EIS (Wood–Bretherton)/ECTEI/Park ELF.
    - EIS and ELF use the driver's `klcls`, `temp_2m`, `q_2m` and `rh_2m`, plus `lcl()` from `lcl.F90`.
@@ -356,6 +357,9 @@ The bucket then evolves as follows:
   - `do_qcl_with_temp` (T);
   - `do_add_stratocumulus` (F);
   - `do_cloud_cover_diags` (T).
+- `cloud_locking_nml` (`cloud_simple.F90:59`):
+  - `do_cloud_locking` (F: prescribe cloud fraction from a file instead of diagnosing it);
+  - `cloud_locking_file` ('' : bare name; the model reads `INPUT/<name>.nc`, field `cloud_locking_field`, default `'cf'`; 3-D `(lon,lat,pfull)`, static, any lon/lat grid — see `exp/test_cases/simple_clouds/input/cloud_locking_t42.nc` for a dummy).
 - `large_scale_cloud_nml` (`large_scale_cloud.F90:60`):
   - `cf_diag_formula_name` ('linear', or spookie/sundqvist/smith/slingo/xr96);
   - the RH_crit profile (`rhcsfc/rhc700/rhc200`, or fitted/poly);

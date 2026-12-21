@@ -124,7 +124,15 @@ All `namelist /group/` statements. These groups are what the Python `Experiment.
 | `mid_cld_bottom` | real | 7.0e4 |
 | `high_cld_bottom` | real | 4.0e4 |
 
-## `&cloud_simple_nml` — module `cloud_simple_mod` (`src/atmos_param/cloud_simple/cloud_simple.F90:46`)
+## `&cloud_locking_nml` — module `cloud_simple_mod` (`src/atmos_param/cloud_simple/cloud_simple.F90:59`)
+
+| variable | type | default |
+|---|---|---|
+| `do_cloud_locking` | logical | .false. |
+| `cloud_locking_file` | character(len=256) | '' |
+| `cloud_locking_field` | character(len=64) | 'cf' |
+
+## `&cloud_simple_nml` — module `cloud_simple_mod` (`src/atmos_param/cloud_simple/cloud_simple.F90:54`)
 
 | variable | type | default |
 |---|---|---|

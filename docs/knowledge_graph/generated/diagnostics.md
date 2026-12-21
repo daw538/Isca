@@ -65,15 +65,15 @@ Every `register_diag_field` / `register_static_field` call. In a diag_table (Pyt
 | `cloud_cover` | `low_cld_amt` | `cloud_cover_diags_mod` | mod_name | low cloud amount (%) | percent | `low_ca*1.0e2` | `src/atmos_param/cloud_simple/cloud_cover_diags.F90:69` |
 | `cloud_cover` | `mid_cld_amt` | `cloud_cover_diags_mod` | mod_name | mid cloud amount (%) | percent | `mid_ca*1.0e2` | `src/atmos_param/cloud_simple/cloud_cover_diags.F90:67` |
 | `cloud_cover` | `tot_cld_amt` | `cloud_cover_diags_mod` | mod_name | total cloud amount (%) | percent | `tot_ca*1.0e2` | `src/atmos_param/cloud_simple/cloud_cover_diags.F90:63` |
-| `cloud_simple` | `cf` | `cloud_simple_mod` | mod_name_cld | Cloud fraction for the simple cloud scheme | unitless: values 0-1 | `cf` | `src/atmos_param/cloud_simple/cloud_simple.F90:78` |
+| `cloud_simple` | `cf` | `cloud_simple_mod` | mod_name_cld | Cloud fraction for the simple cloud scheme | unitless: values 0-1 | `cf` | `src/atmos_param/cloud_simple/cloud_simple.F90:122` |
 | `cloud_simple` | `cf` | `cloud_spookie_mod` | mod_name_cld | Cloud fraction for the simple cloud scheme | unitless: values 0-1 | `cf` | `src/atmos_param/cloud_simple/cloud_spookie.F90:95` |
-| `cloud_simple` | `frac_liq` | `cloud_simple_mod` | mod_name_cld | Liquid cloud fraction (liquid, mixed-ice phase, ice) | unitless: values 0-1 | `frac_liq` | `src/atmos_param/cloud_simple/cloud_simple.F90:80` |
+| `cloud_simple` | `frac_liq` | `cloud_simple_mod` | mod_name_cld | Liquid cloud fraction (liquid, mixed-ice phase, ice) | unitless: values 0-1 | `frac_liq` | `src/atmos_param/cloud_simple/cloud_simple.F90:124` |
 | `cloud_simple` | `frac_liq` | `cloud_spookie_mod` | mod_name_cld | Liquid cloud fraction (liquid, mixed-ice phase, ice) | unitless: values 0-1 | `frac_liq` | `src/atmos_param/cloud_simple/cloud_spookie.F90:99` |
-| `cloud_simple` | `qcl_rad` | `cloud_simple_mod` | mod_name_cld | Specific humidity of cloud liquid | kg/kg | `qcl_rad` | `src/atmos_param/cloud_simple/cloud_simple.F90:84` |
+| `cloud_simple` | `qcl_rad` | `cloud_simple_mod` | mod_name_cld | Specific humidity of cloud liquid | kg/kg | `qcl_rad` | `src/atmos_param/cloud_simple/cloud_simple.F90:128` |
 | `cloud_simple` | `qcl_rad` | `cloud_spookie_mod` | mod_name_cld | Specific humidity of cloud liquid | kg/kg | `qcl_rad` | `src/atmos_param/cloud_simple/cloud_spookie.F90:109` |
-| `cloud_simple` | `reff_rad` | `cloud_simple_mod` | mod_name_cld | Effective cloud particle radius | microns | `reff_rad` | `src/atmos_param/cloud_simple/cloud_simple.F90:82` |
+| `cloud_simple` | `reff_rad` | `cloud_simple_mod` | mod_name_cld | Effective cloud particle radius | microns | `reff_rad` | `src/atmos_param/cloud_simple/cloud_simple.F90:126` |
 | `cloud_simple` | `reff_rad` | `cloud_spookie_mod` | mod_name_cld | Effective cloud particle radius | microns | `reff_rad` | `src/atmos_param/cloud_simple/cloud_spookie.F90:104` |
-| `cloud_simple` | `rh_in_cf` | `cloud_simple_mod` | mod_name_cld | RH as a percent | % | `rh_in_cf*100.` | `src/atmos_param/cloud_simple/cloud_simple.F90:86` |
+| `cloud_simple` | `rh_in_cf` | `cloud_simple_mod` | mod_name_cld | RH as a percent | % | `rh_in_cf*100.` | `src/atmos_param/cloud_simple/cloud_simple.F90:130` |
 | `cloud_simple` | `rh_in_cf` | `cloud_spookie_mod` | mod_name_cld | RH as a percent | % | `rh_in_cf*100.` | `src/atmos_param/cloud_simple/cloud_spookie.F90:116` |
 | `cloud_simple` | `rh_min` | `cloud_spookie_mod` | mod_name_cld | RH as a percent for spookie protocol 2 | % | `rh_min*100.0` | `src/atmos_param/cloud_simple/cloud_spookie.F90:126` |
 | `cloud_simple` | `simple_rhcrit` | `cloud_spookie_mod` | mod_name_cld | RH as a percent for spookie protocol 1 | % | `simple_rhcrit*100.0` | `src/atmos_param/cloud_simple/cloud_spookie.F90:121` |
