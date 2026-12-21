@@ -393,7 +393,7 @@ if(do_cloud_simple .and. do_cloud_spookie) &
   call error_mesg('cloud_simple','do_cloud_simple and do_cloud_spookie cannot both be .true.',FATAL)
 
 if(do_cloud_simple) then
-  call cloud_simple_init(get_axis_id(), Time)
+  call cloud_simple_init(get_axis_id(), Time, rad_lonb_2d, rad_latb_2d)
 end if
 if(do_cloud_spookie) then
   call cloud_spookie_init(get_axis_id(), Time)

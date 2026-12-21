@@ -19,6 +19,8 @@ module cloud_simple_mod
                                     marine_strat_cloud_end
   use  cloud_cover_diags_mod, only: cloud_cover_diags_init, cloud_cover_diags, &
                                     cloud_cover_diags_end
+  use      interpolator_mod, only: interpolate_type, interpolator_init, interpolator, &
+                                    interpolator_end, CONSTANT
 
   implicit none
 
@@ -40,6 +42,12 @@ module cloud_simple_mod
   ! For in-cloud liquid water
   real :: qcl_val = 0.2     ! g/kg
 
+  ! ----- cloud-locking: prescribe cloud fraction from an input file ----- !
+  logical :: do_cloud_locking = .false.
+  character(len=256) :: cloud_locking_file = ''
+  character(len=64)  :: cloud_locking_field = 'cf'
+  type(interpolate_type), save :: cloud_lock_interp
+
   ! ----- outputs for baisc cloud diagnostics ----- !
   integer :: id_cf, id_reff_rad, id_frac_liq, id_qcl_rad, id_rh_in_cf
 
@@ -48,16 +56,22 @@ module cloud_simple_mod
             qcl_val, do_qcl_with_temp, &
             do_add_stratocumulus, do_cloud_cover_diags
 
+  namelist /cloud_locking_nml/ &
+            do_cloud_locking, cloud_locking_file, cloud_locking_field
+
   contains
 
-  subroutine cloud_simple_init (axes, Time)
+  subroutine cloud_simple_init (axes, Time, lonb, latb)
     type(time_type), intent(in)       :: Time
     integer, intent(in), dimension(4) :: axes
+    real, intent(in), dimension(:,:), optional :: lonb, latb
     integer :: io, ierr, nml_unit, stdlog_unit
 
 #ifdef INTERNAL_FILE_NML
     read(input_nml_file, nml=cloud_simple_nml, iostat=io)
     ierr = check_nml_error(io, 'cloud_simple_nml')
+    read(input_nml_file, nml=cloud_locking_nml, iostat=io)
+    ierr = check_nml_error(io, 'cloud_locking_nml')
 #else
     if (file_exist('input.nml')) then
       nml_unit = open_namelist_file()
@@ -67,12 +81,42 @@ module cloud_simple_mod
         ierr = check_nml_error(io, 'cloud_simple_nml')
       enddo
 10    call close_file(nml_unit)
+      nml_unit = open_namelist_file()
+      ierr = 1
+      do while (ierr /= 0)
+        read(nml_unit, nml=cloud_locking_nml, iostat=io, end=20)
+        ierr = check_nml_error(io, 'cloud_locking_nml')
+      enddo
+20    call close_file(nml_unit)
     endif
 #endif
     stdlog_unit = stdlog()
     write(stdlog_unit, cloud_simple_nml)
-    
+    write(stdlog_unit, cloud_locking_nml)
+
     call error_mesg(mod_name_cld, 'Using SimCloud cloud scheme', NOTE)
+
+    if (do_cloud_locking .and. do_add_stratocumulus) then
+      call error_mesg(mod_name_cld, 'do_cloud_locking and do_add_stratocumulus '// &
+           'cannot both be .true.: cloud-locking locks out the marine '// &
+           'stratocumulus adjustment, so only the input file sets cf.', FATAL)
+    endif
+
+    if (do_cloud_locking) then
+      if (len_trim(cloud_locking_file) == 0) then
+        call error_mesg(mod_name_cld, 'do_cloud_locking is true but '// &
+             'cloud_locking_file is not set in cloud_locking_nml.', FATAL)
+      endif
+      if (.not. (present(lonb) .and. present(latb))) then
+        call error_mesg(mod_name_cld, 'do_cloud_locking is true but '// &
+             'grid bounds lonb/latb were not passed to cloud_simple_init.', FATAL)
+      endif
+      call interpolator_init(cloud_lock_interp, trim(cloud_locking_file)//'.nc', &
+                             lonb, latb, data_out_of_bounds=(/CONSTANT/))
+      call error_mesg(mod_name_cld, 'Cloud-locking enabled: prescribing cloud '// &
+           'fraction from file '//trim(cloud_locking_file)//'.nc, field '// &
+           trim(cloud_locking_field), NOTE)
+    endif
 
     !register diagnostics
     id_cf = register_diag_field (mod_name_cld, 'cf', axes(1:3), Time, &
@@ -122,6 +166,16 @@ module cloud_simple_mod
 
     call large_scale_cloud_diag(p_full, psg, rh_in_cf, q_hum, qs, qcl_rad, wg_full, cf, Time)
 
+    ! Cloud-locking: override the diagnosed cloud fraction with the prescribed
+    ! field from the input file. The rest of the scheme (stratocumulus, qcl_rad,
+    ! cloud-cover diagnostics) then runs on the prescribed cloud as normal.
+    if (do_cloud_locking) then
+      call interpolator(cloud_lock_interp, Time, p_half, cf, trim(cloud_locking_field))
+      cf = MAX(0.0, MIN(1.0, cf))
+    end if
+
+    ! NB: under cloud-locking this is locked out at init (FATAL if both flags
+    ! are set), so the prescribed field is the only thing that sets cf.
     if (do_add_stratocumulus) then
       call marine_strat_cloud_diag(temp, p_full, p_half, z_full, rh_in_cf, q_hum, &
               temp_2m, q_2m, rh_2m, psg, wg_full, klcls, cf, Time, ocean)
@@ -202,6 +256,8 @@ module cloud_simple_mod
   end subroutine output_cloud_diags
 
   subroutine cloud_simple_end()
+
+    if (do_cloud_locking) call interpolator_end(cloud_lock_interp)
 
     call large_scale_cloud_end()
     if (do_add_stratocumulus)  call marine_strat_cloud_end()
